@@ -393,6 +393,9 @@ window.__ModuleLoader__.load({
               className: 'dmm-panel',
               role: 'dialog',
               'aria-label': t('title'),
+              // Body-portaled viewport: declare its own macOS window region
+              // (v0.2.2-rc.1/window-drag-regions) so its controls stay clickable.
+              'data-window-drag-exclude': true,
               style: position === null
                 ? { visibility: 'hidden', left: 0, top: 0 }
                 : { left: position.left, top: position.top },
