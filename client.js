@@ -217,11 +217,11 @@ window.__ModuleLoader__.load({
       if (!(total > 0) || !(cached > 0)) return null
       const percent = (cached / total) * 100
       if (percent >= 100) return '100'
-      for (let digits = 0; digits <= 2; digits += 1) {
+      for (let digits = 0; digits <= 6; digits += 1) {
         const rounded = Number(percent.toFixed(digits))
         if (rounded < 100) return rounded.toFixed(digits)
       }
-      return percent.toFixed(2)
+      return percent.toFixed(6)
     }
 
     /**
@@ -290,11 +290,7 @@ window.__ModuleLoader__.load({
 
       // Measure the real panel, then clamp it above the trigger. The hidden
       // first pass keeps the clamp from depending on a guessed size.
-      React.useLayoutEffect(() => {
-        if (!open) {
-          setPosition(null)
-          return
-        }
+      const place = React.useCallback(() => {
         const anchor = rootRef.current
         const panel = panelRef.current
         if (anchor === null || panel === null) return
@@ -307,10 +303,43 @@ window.__ModuleLoader__.load({
         )
         let top = rect.top - PANEL_GAP - height
         if (top < PANEL_MARGIN) {
-          top = Math.min(rect.bottom + PANEL_GAP, window.innerHeight - height - PANEL_MARGIN)
+          top = Math.max(
+            PANEL_MARGIN,
+            Math.min(rect.bottom + PANEL_GAP, window.innerHeight - height - PANEL_MARGIN),
+          )
         }
-        setPosition({ left, top })
-      }, [open])
+        setPosition((previous) => previous !== null
+          && previous.left === left && previous.top === top ? previous : { left, top })
+      }, [])
+
+      React.useLayoutEffect(() => {
+        if (!open) {
+          setPosition(null)
+          return
+        }
+        place()
+      }, [open, place])
+
+      // The panel is fixed-positioned from one measurement, so follow the
+      // trigger when its scroll container or the window moves.
+      React.useEffect(() => {
+        if (!open) return undefined
+        let frame = 0
+        const schedule = () => {
+          if (frame !== 0) return
+          frame = window.requestAnimationFrame(() => {
+            frame = 0
+            place()
+          })
+        }
+        window.addEventListener('resize', schedule)
+        document.addEventListener('scroll', schedule, true)
+        return () => {
+          if (frame !== 0) window.cancelAnimationFrame(frame)
+          window.removeEventListener('resize', schedule)
+          document.removeEventListener('scroll', schedule, true)
+        }
+      }, [open, place])
 
       React.useEffect(() => {
         if (!open) return undefined

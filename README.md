@@ -11,8 +11,9 @@ reply. Opening it shows that reply's performance dashboard:
 | --- | --- |
 | Model | the request's provider/model route |
 | Prompt | every prompt token the request took in (uncached + cached + cache write) |
-| Cached | cache-read tokens and their exact share of the prompt |
-| Uncached | prompt tokens the model actually computed |
+| Cached | cache-read tokens and their share of the prompt |
+| Uncached | cache-miss prompt tokens the model computed (cache writes are a separate row) |
+| Cache write | prompt tokens written into the provider cache |
 | Output | completion tokens, with the reasoning share when reported |
 | First token | `step/start` → first streamed delta |
 | Prefill | prompt tokens / first-token time (includes cache restore) |
@@ -44,7 +45,8 @@ field:
   route, which the Chat target does not carry.
 
 An assembly without the Trajectory view still shows the token rows; timing
-and the model row then fall back to the Chat target and may read `—`.
+falls back to the Chat target and may read `—`, and the model row is omitted
+because the Chat target carries no route.
 
 The trigger matches the shipped assistant action strip (28px IconActions,
 15–17px gauge glyph, tertiary label colour). The panel reuses the stat-dialog
